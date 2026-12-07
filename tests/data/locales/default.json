@@ -1,0 +1,57 @@
+{
+  "locales": {
+    "ru": ["ru-RU"],
+    "en": ["en-US"]
+  },
+  "ru": {
+    "ru-RU": {
+      "title": "Библиотека для интернационализации",
+      "greeting": "Привет, {name}!",
+      "nested": {
+        "file": "Файл",
+        "menu": {
+          "open": "Открыть"
+        }
+      },
+      "mails": {
+        "plural": "count",
+        "zero": "У вас нет писем",
+        "one": "У вас {count} письмо",
+        "few": "У вас {count} письма",
+        "many": "У вас {count} писем",
+        "other": "У вас {count} письма"
+      },
+      "legacy_mails": {
+        "plural": "count",
+        "^0$": "Нет писем",
+        "11": "Одиннадцать писем",
+        "1$|1$": "Одно письмо",
+        "^(2|3|4)$|(2|3|4)$": "Несколько писем",
+        "other": "Много писем"
+      }
+    }
+  },
+  "en": {
+    "en-US": {
+      "title": "Internationalization library",
+      "greeting": "Hello, {name}!",
+      "nested": {
+        "file": "File",
+        "menu": {
+          "open": "Open"
+        }
+      },
+      "mails": {
+        "plural": "count",
+        "one": "You have {count} mail",
+        "other": "You have {count} mails"
+      },
+      "legacy_mails": {
+        "plural": "count",
+        "^0$": "No mail",
+        "1$|1$": "A mail",
+        "other": "Many mails"
+      }
+    }
+  }
+}

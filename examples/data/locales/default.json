@@ -1,0 +1,43 @@
+{
+  "locales": {
+    "ru": ["ru-RU"],
+    "en": ["en-US"]
+  },
+  "ru": {
+    "ru-RU": {
+      "title": "Библиотека для интернационализации",
+      "greeting": "Привет, {name}!",
+      "menu": {
+        "file": "Файл",
+        "edit": {
+          "undo": "Отменить"
+        }
+      },
+      "mails": {
+        "plural": "count",
+        "zero": "У вас нет писем",
+        "one": "У вас {count} письмо",
+        "few": "У вас {count} письма",
+        "many": "У вас {count} писем",
+        "other": "У вас {count} письма"
+      }
+    }
+  },
+  "en": {
+    "en-US": {
+      "title": "Internationalization library",
+      "greeting": "Hello, {name}!",
+      "menu": {
+        "file": "File",
+        "edit": {
+          "undo": "Undo"
+        }
+      },
+      "mails": {
+        "plural": "count",
+        "one": "You have {count} mail",
+        "other": "You have {count} mails"
+      }
+    }
+  }
+}

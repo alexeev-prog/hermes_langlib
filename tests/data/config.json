@@ -1,0 +1,5 @@
+{
+  "locale_directory": "locales",
+  "default_locale_file": "default.json",
+  "default_language": "ru-RU"
+}

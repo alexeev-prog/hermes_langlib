@@ -1,0 +1,9 @@
+{
+  "locales": ["ru-RU", "en-US"],
+  "ru-RU": {
+    "title": "Заголовок"
+  },
+  "en-US": {
+    "title": "Title"
+  }
+}

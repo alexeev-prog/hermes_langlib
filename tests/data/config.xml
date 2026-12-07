@@ -1,0 +1,5 @@
+<config>
+  <locale_directory>locales</locale_directory>
+  <default_locale_file>default.json</default_locale_file>
+  <default_language>ru-RU</default_language>
+</config>

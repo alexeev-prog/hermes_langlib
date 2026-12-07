@@ -1,59 +1,149 @@
+"""Hermes LangLib — a fast, lightweight i18n and l10n toolkit.
+
+The package exposes a small, typed API:
+
+* :class:`~hermes_langlib.locales.LocaleManager` for message lookup;
+* :func:`~hermes_langlib.storage.load_config` for configuration;
+* pluralization, locale-aware formatting and language negotiation helpers;
+* optional lazy translation backends;
+* a validation module and a CLI.
+
+Importing the package performs no network requests and does not require the
+optional ``deep-translator`` dependency.
 """
-Hermes is a lightweight, fast and scalable web framework for Python
-Copyright (C) 2024	Alexeev Bronislav (C) 2024.
 
-This library is free software; you can redistribute it and/or
-modify it under the terms of the GNU Lesser General Public
-License as published by the Free Software Foundation; either
-version 2.1 of the License, or (at your option) any later version.
+from __future__ import annotations
 
-This library is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-Lesser General Public License for more details.
+from hermes_langlib._version import __version__
+from hermes_langlib.caching import (
+    MISSING,
+    CacheBase,
+    CacheFactory,
+    InMemoryCache,
+    NullCache,
+    SingletonCache,
+    cached,
+)
+from hermes_langlib.exceptions import (
+    ConfigError,
+    ConfigFileNotFoundError,
+    DuplicateLocaleError,
+    FormattingError,
+    HermesLangLibError,
+    InvalidLocaleDataError,
+    LanguageNotFoundError,
+    LocaleError,
+    MissingParameterError,
+    MissingTranslationError,
+    TranslationError,
+    TranslatorUnavailableError,
+    UnsupportedFormatError,
+    UnsupportedTranslatorError,
+)
+from hermes_langlib.formatter import BaseFormatter, PluralFormatter, format_message
+from hermes_langlib.l10n import (
+    DateStyle,
+    NumberSymbols,
+    format_date,
+    format_datetime,
+    format_number,
+    format_percent,
+)
+from hermes_langlib.locales import Locale, LocaleManager
+from hermes_langlib.negotiation import (
+    match_language,
+    negotiate_language,
+    normalize_language_tag,
+    parse_accept_language,
+)
+from hermes_langlib.plurals import (
+    PLURAL_CATEGORIES,
+    SUPPORTED_PLURAL_LANGUAGES,
+    PluralCategory,
+    plural_category,
+    select_plural_form,
+)
+from hermes_langlib.storage import (
+    BaseStorage,
+    Config,
+    ConfigurationProvider,
+    FileTypes,
+    LocaleStorage,
+    dump_data,
+    get_file_extension,
+    get_translation_provider,
+    load_config,
+    load_data,
+)
+from hermes_langlib.translators import (
+    SUPPORTED_TRANSLATORS,
+    Translator,
+    TranslatorProvider,
+    TranslatorProviders,
+)
+from hermes_langlib.updates import VersionInfo, check_for_update
+from hermes_langlib.validation import Issue, flatten_table, validate_catalog
 
-You should have received a copy of the GNU Lesser General Public
-License along with this library; if not, write to the Free Software
-Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301
-USA
-"""  # noqa: D205
-
-import requests
-from rich import print  # noqa: A004
-from rich.traceback import install
-
-__version__ = "0.3.0"
-install(show_locals=True)
-
-
-def check_for_update():
-    """Check for update in pypi."""
-    try:
-        response = requests.get("https://pypi.org/pypi/hermes_langlib/json").json()  # noqa: S113
-
-        latest_version = response["info"]["version"]
-
-        latest_digits = [int(n) for n in latest_version.split(".")]
-        current_digits = [int(n) for n in __version__.split(".")]
-
-        if sum(latest_digits) > sum(current_digits):
-            message = (
-                f"New version of library hermes_langlib available: {latest_version}"
-            )
-
-            print(
-                f"[red]{'#' * (len(message) + 4)}\n#[/red][bold yellow] {message} [/bold yellow][red]#\n{'#' * (len(message) + 4)}[/red]\n"  # noqa: E501
-            )
-        elif sum(latest_digits) < sum(current_digits):
-            print(
-                f"[yellow]You use [bold]UNSTABLE[/bold] branch of hermes_langlib. Stable version: {latest_version}, your version: {__version__}[/yellow]\n"  # noqa: E501
-            )
-    except (requests.RequestException, KeyError):
-        print(
-            f"[dim]Version updates information not available. Your version: {__version__}[/dim]"  # noqa: E501
-        )
-
-    return True
-
-
-check_for_update()
+__all__ = [
+    "MISSING",
+    "PLURAL_CATEGORIES",
+    "SUPPORTED_PLURAL_LANGUAGES",
+    "SUPPORTED_TRANSLATORS",
+    "BaseFormatter",
+    "BaseStorage",
+    "CacheBase",
+    "CacheFactory",
+    "Config",
+    "ConfigError",
+    "ConfigFileNotFoundError",
+    "ConfigurationProvider",
+    "DateStyle",
+    "DuplicateLocaleError",
+    "FileTypes",
+    "FormattingError",
+    "HermesLangLibError",
+    "InMemoryCache",
+    "InvalidLocaleDataError",
+    "Issue",
+    "LanguageNotFoundError",
+    "Locale",
+    "LocaleError",
+    "LocaleManager",
+    "LocaleStorage",
+    "MissingParameterError",
+    "MissingTranslationError",
+    "NullCache",
+    "NumberSymbols",
+    "PluralCategory",
+    "PluralFormatter",
+    "SingletonCache",
+    "TranslationError",
+    "Translator",
+    "TranslatorProvider",
+    "TranslatorProviders",
+    "TranslatorUnavailableError",
+    "UnsupportedFormatError",
+    "UnsupportedTranslatorError",
+    "VersionInfo",
+    "__version__",
+    "cached",
+    "check_for_update",
+    "dump_data",
+    "flatten_table",
+    "format_date",
+    "format_datetime",
+    "format_message",
+    "format_number",
+    "format_percent",
+    "get_file_extension",
+    "get_translation_provider",
+    "load_config",
+    "load_data",
+    "match_language",
+    "negotiate_language",
+    "normalize_language_tag",
+    "parse_accept_language",
+    "plural_category",
+    "select_plural_form",
+    "validate_catalog",
+]

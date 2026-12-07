@@ -1,0 +1,19 @@
+locales:
+  ru:
+    - ru-RU
+  en:
+    - en-US
+ru:
+  ru-RU:
+    title: Заголовок
+    mails:
+      plural: count
+      one: Одно письмо
+      other: Много писем
+en:
+  en-US:
+    title: Title
+    mails:
+      plural: count
+      one: One mail
+      other: Many mails

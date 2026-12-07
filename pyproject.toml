@@ -1,93 +1,197 @@
-[tool.poetry]
-name = "hermes_langlib"
-version = "0.3.0"
-description = "Fast, optimized and high-performance, high-load oriented library for i18n and l10n"
-authors = ["alexeev-prog <alexeev.dev@mail.ru>"]
-license = "GNU LGPL 2.1"
-readme = "README.md"
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
 
-[tool.poetry.dependencies]
-python = ">=3.9,<4.0"
-orjson = "^3.10.12"
-toml = "^0.10.2"
-pyyaml = "^6.0.2"
-configparser = "^7.1.0"
-requests = "^2.32.3"
-deep-translator = "^1.11.4"
-rich = "^14.0.0"
-isort = "^6.0.1"
+[project]
+name = "hermes_langlib"
+version = "0.4.0"
+description = "Fast, lightweight and high-load oriented i18n and l10n toolkit for Python"
+readme = "README.md"
+license = "LGPL-2.1-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Alexeev Bronislav", email = "alexeev.dev@mail.ru" }]
+maintainers = [{ name = "Alexeev Bronislav", email = "alexeev.dev@mail.ru" }]
+keywords = ["i18n", "l10n", "localization", "internationalization", "translation", "plural"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Internationalization",
+  "Topic :: Software Development :: Localization",
+  "Typing :: Typed",
+]
+requires-python = ">=3.10"
+dependencies = [
+  "orjson>=3.10.12",
+  "PyYAML>=6.0.2",
+  "tomli>=2.0.1; python_version < '3.11'",
+  "tomli-w>=1.0.0",
+]
+
+[project.optional-dependencies]
+translators = ["deep-translator>=1.11.4"]
+
+[project.urls]
+Homepage = "https://github.com/alexeev-prog/hermes_langlib"
+Documentation = "https://alexeev-prog.github.io/hermes_langlib/"
+Repository = "https://github.com/alexeev-prog/hermes_langlib"
+Issues = "https://github.com/alexeev-prog/hermes_langlib/issues"
+Changelog = "https://github.com/alexeev-prog/hermes_langlib/blob/main/CHANGELOG.md"
+
+[project.scripts]
+hermes-langlib = "hermes_langlib.cli:main"
+
+[dependency-groups]
+dev = [
+  "deep-translator>=1.11.4",
+  "mypy>=1.13.0",
+  "pytest>=8.3.4",
+  "pytest-cov>=6.0.0",
+  "ruff>=0.9.0",
+  "types-PyYAML>=6.0.12",
+]
+docs = [
+  "furo>=2024.8.6",
+  "sphinx>=7.4.0",
+  "sphinx-autodoc-typehints>=2.5.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["hermes_langlib"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/hermes_langlib",
+  "/tests",
+  "/docs",
+  "/examples",
+  "/README.md",
+  "/CHANGELOG.md",
+  "/LICENSE",
+  "/pyproject.toml",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["hermes_langlib", "tests"]
+extend-exclude = ["docs", "examples/data", "*.md"]
+
+[tool.ruff.lint]
+select = [
+  "ANN",
+  "ARG",
+  "B",
+  "C4",
+  "COM",
+  "DTZ",
+  "D",
+  "E",
+  "ERA",
+  "F",
+  "FURB",
+  "I",
+  "ISC",
+  "N",
+  "PERF",
+  "PIE",
+  "PL",
+  "PT",
+  "PTH",
+  "Q",
+  "RET",
+  "RUF",
+  "S",
+  "SIM",
+  "TRY",
+  "UP",
+  "W",
+  "YTT",
+]
+ignore = [
+  "ANN401",  # dynamically typed expressions are unavoidable in a generic cache
+  "COM812",  # conflicts with ruff format
+  "D105",    # magic methods do not need docstrings
+  "D107",    # __init__ is documented on the class
+  "D203",    # conflicts with D211
+  "D213",    # conflicts with D212
+  "ISC001",  # conflicts with ruff format
+  "PLR2004", # magic numbers are fine in localization tables
+  "RUF001",  # Russian locale strings contain Cyrillic characters by design
+  "RUF002",
+  "RUF003",
+  "TRY003",  # long messages are intentional in errors
+]
+
+[tool.ruff.lint.per-file-ignores]
+"hermes_langlib/plurals.py" = ["PLR0911"]  # early returns keep CLDR rules readable
+"hermes_langlib/formatter.py" = ["PLR0911"]  # explicit branches mirror selection order
+"tests/**/*.py" = [
+  "D100",    # test modules are self-describing
+  "D101",
+  "D102",
+  "D103",
+  "DTZ001",  # naive datetimes are the documented input of the l10n helpers
+  "PLR2004",
+  "S101",    # pytest uses assert
+  "S105",
+  "S106",
+  "S108",
+]
+"examples/**/*.py" = ["D100", "D103", "DTZ001", "T201"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 [tool.ruff.format]
 quote-style = "double"
 docstring-code-format = true
 
-[tool.ruff.lint]
-select = [
-  "A",    # flake8-builtins
-  "B",    # flake8-bugbear
-  "C4",   # flake8-comprehensions
-  "C90",  # maccabe
-  "COM",  # flake8-commas
-  "D",    # pydocstyle
-  "DTZ",  # flake8-datetimez
-  "E",    # pycodestyle
-  "ERA",  # flake8-eradicate
-  "EXE",  # flake8-executable
-  "F",    # pyflakes
-  "FBT",  # flake8-boolean-trap
-  "FLY",  # pyflint
-  "FURB", # refurb
-  "G",    # flake8-logging-format
-  "I",    # isort
-  "ICN",  # flake8-import-conventions
-  "ISC",  # flake8-implicit-str-concat
-  "LOG",  # flake8-logging
-  "N",    # pep8-naming
-  "PERF", # perflint
-  "PIE",  # flake8-pie
-  "PL",   # pylint
-  "PT",   # flake8-pytest-style
-  "PTH",  # flake8-use-pathlib
-  "Q",    # flake8-quotes
-  "RET",  # flake8-return
-  "RSE",  # flake8-raise
-  "RUF",  # ruff
-  "S",    # flake8-bandit
-  "SIM",  # flake8-simpify
-  "SLF",  # flake8-self
-  "SLOT", # flake8-slots
-  "T100", # flake8-debugger
-  "TRY",  # tryceratops
-  "UP",   # pyupgrade
-  "W",    # pycodestyle
-  "YTT",  # flake8-2020
-]
-ignore = [
-  "A005",   # allow to shadow stdlib and builtin module names
-  "COM812", # trailing comma, conflicts with `ruff format`
-  # Different doc rules that we don't really care about:
-  "D100",
-  "D104",
-  "D106",
-  "D203",
-  "D212",
-  "D401",
-  "D404",
-  "D405",
-  "ISC001",  # implicit string concat conflicts with `ruff format`
-  "ISC003",  # prefer explicit string concat over implicit concat
-  "PLR09",   # we have our own complexity rules
-  "PLR2004", # do not report magic numbers
-  "PLR6301", # do not require classmethod / staticmethod when self not used
-  "TRY003",  # long exception messages from `tryceratops`
-]
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_unreachable = true
+warn_no_return = true
+warn_unused_ignores = true
+show_error_codes = true
+pretty = true
+exclude = ["docs/", "examples/"]
 
-[tool.poetry.group.dev.dependencies]
-pytest-cov = "^6.0.0"
-pytest = "^8.3.4"
-ruff = "^0.8.4"
-black = "^24.10.0"
+[[tool.mypy.overrides]]
+module = ["deep_translator", "deep_translator.*", "tomli", "tomllib"]
+ignore_missing_imports = true
 
-[build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = [
+  "-ra",
+  "--strict-markers",
+  "--strict-config",
+  "--cov=hermes_langlib",
+  "--cov-report=term-missing",
+  "--cov-report=xml",
+  "--cov-branch",
+]
+testpaths = ["tests"]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["hermes_langlib"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+fail_under = 100
+exclude_also = [
+  "if TYPE_CHECKING:",
+  "raise NotImplementedError",
+  "if sys.version_info",
+  "except ImportError:",
+]

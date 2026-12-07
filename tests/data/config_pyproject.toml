@@ -1,0 +1,9 @@
+[project]
+name = "example"
+version = "0.0.0"
+
+[tool.hermes-langlib]
+locale_directory = "locales"
+default_locale_file = "default.json"
+default_language = "en-US"
+translator = "google"

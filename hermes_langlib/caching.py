@@ -1,244 +1,424 @@
+"""Caching primitives used by the library and available to applications.
+
+The 0.4 release fixes three long-standing issues of the original cache:
+
+* ``None`` values are cached correctly (a dedicated sentinel is used instead of
+  comparing against ``None``);
+* expired entries are evicted lazily and ``LRU`` eviction is used when the
+  cache is full;
+* the singleton wrapper no longer re-initialises its underlying cache on every
+  constructor call.
+
+All implementations are thread-safe.
+"""
+
+from __future__ import annotations
+
+import threading
 import time
+from abc import ABC, abstractmethod
+from collections import OrderedDict
+from collections.abc import Callable
 from functools import wraps
-from typing import Any, Callable
+from typing import Any, Final, ParamSpec, TypeVar, cast
 
-from hermes_langlib.utils._patterns import Singleton
+from hermes_langlib.utils.patterns import Singleton
+
+P = ParamSpec("P")
+R = TypeVar("R")
 
 
-class CacheBase:
-    """
-    An abstract base class for implementing a cache.
+class _Missing:
+    """Sentinel type that distinguishes a cache miss from a cached ``None``."""
 
-    This class defines the basic interface for a cache, including methods for
-    getting, setting, and clearing cache entries.
-    """
+    __slots__ = ()
 
-    def get(self, key: str) -> Any:
+    def __repr__(self) -> str:
+        """Return a stable, human-readable representation."""
+        return "<missing>"
+
+
+MISSING: Final[_Missing] = _Missing()
+
+
+class CacheBase(ABC):
+    """Abstract cache interface."""
+
+    @abstractmethod
+    def get(self, key: str, default: Any = None) -> Any:
+        """Return the cached value for ``key`` or ``default``.
+
+        Args:
+            key: Cache key.
+            default: Value returned on a miss.
+
+        Returns:
+            The cached value or ``default``.
         """
-        Retrieve a value from the cache.
 
-        Args: key (str): The key to retrieve.
+    @abstractmethod
+    def set(self, key: str, value: Any, timestamp: float | None = None) -> None:
+        """Store ``value`` under ``key``.
 
-        Returns: Any: The cached value, or None if the key is not found.
-
-        :param		key:  The key
-        :type		key:  str
-
-        :returns:	value from cache
-        :rtype:		Any
+        Args:
+            key: Cache key.
+            value: Value to store.
+            timestamp: Optional creation timestamp.  When omitted the cache
+                clock is used.  The parameter is kept for backwards
+                compatibility with hermes_langlib 0.3.
         """
-        raise NotImplementedError
 
-    def set(self, key: str, value: Any, timestamp: float) -> None:
+    @abstractmethod
+    def delete(self, key: str) -> bool:
+        """Remove ``key`` from the cache.
+
+        Args:
+            key: Cache key.
+
+        Returns:
+            ``True`` if the key existed, ``False`` otherwise.
         """
-        Store a value in the cache.
 
-        Args: key (str): The key to store the value under. value (Any): The
-        value to store. timestamp (float): The timestamp when the value was
-        generated.
-
-        :param		key:		The new value
-        :type		key:		str
-        :param		value:		The value
-        :type		value:		Any
-        :param		timestamp:	The timestamp
-        :type		timestamp:	float
-        """
-        raise NotImplementedError
-
+    @abstractmethod
     def clear(self) -> None:
-        """Clear all entries from the cache."""
-        raise NotImplementedError
+        """Remove every entry from the cache."""
+
+    def get_or_set(self, key: str, factory: Callable[[], Any]) -> Any:
+        """Return a cached value, computing and storing it on a miss.
+
+        Args:
+            key: Cache key.
+            factory: Zero-argument callable that produces the value.
+
+        Returns:
+            The cached or freshly computed value.
+        """
+        value = self.get(key, MISSING)
+        if value is not MISSING:
+            return value
+        value = factory()
+        self.set(key, value)
+        return value
+
+    def __contains__(self, key: object) -> bool:
+        """Return whether ``key`` is present and not expired."""
+        return self.get(str(key), MISSING) is not MISSING
 
 
 class InMemoryCache(CacheBase):
+    """Thread-safe in-memory LRU cache with a time-to-live.
+
+    Args:
+        max_size: Maximum number of entries. Must be positive.
+        ttl: Time-to-live in seconds. Must be non-negative; ``0`` disables
+            caching effectively (entries expire immediately).
+        clock: Monotonic clock used for expiry.  Injectable for tests; it must
+            return values in the same units as ``timestamp`` arguments passed
+            to :meth:`set`.
+
+    Raises:
+        ValueError: If ``max_size`` is not positive or ``ttl`` is negative.
     """
-    An in-memory cache implementation.
 
-    This class stores cached values in a dictionary, with a separate dictionary
-    to track the access times of each entry. Entries are evicted from the cache
-    when the maximum size is reached or when the time-to-live (TTL) has expired.
-    """
+    def __init__(
+        self,
+        max_size: int = 1000,
+        ttl: float = 120.0,
+        *,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
+        if max_size < 1:
+            raise ValueError("max_size must be a positive integer")
+        if ttl < 0:
+            raise ValueError("ttl must be non-negative")
 
-    def __init__(self, max_size: int = 1000, ttl: int = 120) -> None:
-        """
-        Constructs a new instance.
-
-        :param		max_size:  The maximum size
-        :type		max_size:  int
-        :param		ttl:	   The ttl
-        :type		ttl:	   int
-        """
         self.max_size = max_size
-        self.ttl = ttl
-        self.cache = {}
-        self.timestamps = {}
+        self.ttl = float(ttl)
+        self.hits = 0
+        self.misses = 0
+        self.evictions = 0
+        self.expirations = 0
 
-    def get(self, key: str) -> Any:
+        self._clock = clock
+        self._data: OrderedDict[str, tuple[Any, float]] = OrderedDict()
+        self._lock = threading.RLock()
+
+    def get(self, key: str, default: Any = None) -> Any:
+        """Return the cached value for ``key`` or ``default``.
+
+        Args:
+            key: Cache key.
+            default: Value returned on a miss or after expiry.
+
+        Returns:
+            The cached value or ``default``.
         """
-        Gets the specified key.
+        with self._lock:
+            entry = self._data.get(key)
+            if entry is None:
+                self.misses += 1
+                return default
 
-        :param		key:  The key
-        :type		key:  str
+            value, expires_at = entry
+            if expires_at <= self._clock():
+                del self._data[key]
+                self.expirations += 1
+                self.misses += 1
+                return default
 
-        :returns:	Any value
-        :rtype:		Any
+            self._data.move_to_end(key)
+            self.hits += 1
+            return value
+
+    def set(self, key: str, value: Any, timestamp: float | None = None) -> None:
+        """Store ``value`` under ``key``.
+
+        Args:
+            key: Cache key.
+            value: Value to store.  ``None`` is a valid cached value.
+            timestamp: Optional creation timestamp.  When omitted the cache
+                clock is used.
         """
-        if key in self.cache:
-            if time.time() - self.timestamps[key] <= self.ttl:
-                return self.cache[key]
-            del self.cache[key]
-            del self.timestamps[key]
-        return None
+        created_at = self._clock() if timestamp is None else timestamp
+        with self._lock:
+            if key in self._data:
+                del self._data[key]
+            elif len(self._data) >= self.max_size:
+                self._evict_one()
+            self._data[key] = (value, created_at + self.ttl)
 
-    def set(self, key: str, value: Any, timestamp: float) -> None:
-        """
-        Set new cache element.
+    def delete(self, key: str) -> bool:
+        """Remove ``key`` from the cache.
 
-        :param		key:		The new value
-        :type		key:		str
-        :param		value:		The value
-        :type		value:		Any
-        :param		timestamp:	The timestamp
-        :type		timestamp:	float
+        Args:
+            key: Cache key.
+
+        Returns:
+            ``True`` if the key existed, ``False`` otherwise.
         """
-        if len(self.cache) >= self.max_size:
-            oldest_key = min(self.timestamps, key=self.timestamps.get)
-            del self.cache[oldest_key]
-            del self.timestamps[oldest_key]
-        self.cache[key] = value
-        self.timestamps[key] = timestamp
+        with self._lock:
+            return self._data.pop(key, None) is not None
 
     def clear(self) -> None:
-        """Clears the cache."""
-        self.cache.clear()
-        self.timestamps.clear()
+        """Remove every entry and reset statistics."""
+        with self._lock:
+            self._data.clear()
+            self.hits = 0
+            self.misses = 0
+            self.evictions = 0
+            self.expirations = 0
+
+    def prune(self) -> int:
+        """Remove expired entries.
+
+        Returns:
+            Number of removed entries.
+        """
+        now = self._clock()
+        with self._lock:
+            expired = [key for key, (_, deadline) in self._data.items() if deadline <= now]
+            for key in expired:
+                del self._data[key]
+            self.expirations += len(expired)
+            return len(expired)
+
+    @property
+    def stats(self) -> dict[str, int]:
+        """Return a snapshot of cache statistics."""
+        with self._lock:
+            return {
+                "size": len(self._data),
+                "hits": self.hits,
+                "misses": self.misses,
+                "evictions": self.evictions,
+                "expirations": self.expirations,
+            }
+
+    def __len__(self) -> int:
+        """Return the number of stored entries, including expired ones."""
+        with self._lock:
+            return len(self._data)
+
+    def _evict_one(self) -> None:
+        """Evict the least recently used entry, preferring expired ones."""
+        now = self._clock()
+        for key, (_, deadline) in list(self._data.items()):
+            if deadline <= now:
+                del self._data[key]
+                self.expirations += 1
+                return
+
+        self._data.popitem(last=False)
+        self.evictions += 1
+
+
+class NullCache(CacheBase):
+    """Cache implementation that never stores anything.
+
+    Useful to disable caching without changing application code.
+    """
+
+    def get(self, key: str, default: Any = None) -> Any:
+        """Return ``default``; nothing is ever cached.
+
+        Args:
+            key: Ignored cache key.
+            default: Value returned to the caller.
+
+        Returns:
+            ``default`` unchanged.
+        """
+        del key
+        return default
+
+    def set(self, key: str, value: Any, timestamp: float | None = None) -> None:
+        """Discard the value.
+
+        Args:
+            key: Ignored cache key.
+            value: Ignored value.
+            timestamp: Ignored timestamp.
+        """
+        del key, value, timestamp
+
+    def delete(self, key: str) -> bool:
+        """Report that the key was not present.
+
+        Args:
+            key: Ignored cache key.
+
+        Returns:
+            Always ``False``.
+        """
+        del key
+        return False
+
+    def clear(self) -> None:
+        """Do nothing."""
 
 
 class CacheFactory:
-    """
-    A factory for creating different types of caches.
-
-    This class follows the Factory pattern to provide a consistent interface for
-    creating cache instances, without exposing the specific implementation details.
-    """
+    """Factory that instantiates cache implementations."""
 
     @staticmethod
-    def create_cache(cache_type: type[CacheBase], *args, **kwargs) -> CacheBase:
-        """
-        Create a new cache instance of the specified type.
+    def create_cache(cache_type: type[CacheBase], *args: Any, **kwargs: Any) -> CacheBase:
+        """Create a cache of ``cache_type``.
 
-        Args: cache_type (Type[CacheBase]): The type of cache to create. *args:
-        Positional arguments to pass to the cache constructor. **kwargs: Keyword
-        arguments to pass to the cache constructor.
+        Args:
+            cache_type: Concrete cache class.
+            *args: Positional arguments forwarded to the constructor.
+            **kwargs: Keyword arguments forwarded to the constructor.
 
-        Returns: CacheBase: A new instance of the specified cache type.
-
-        :param		cache_type:	 The cache type
-        :type		cache_type:	 Type[CacheBase]
-        :param		args:		 The arguments
-        :type		args:		 list
-        :param		kwargs:		 The keywords arguments
-        :type		kwargs:		 dictionary
-
-        :returns:	The cache base.
-        :rtype:		CacheBase
+        Returns:
+            A new cache instance.
         """
         return cache_type(*args, **kwargs)
 
 
 class SingletonCache(CacheBase, metaclass=Singleton):
+    """Singleton facade delegating to an underlying cache implementation.
+
+    The underlying cache is created on the first instantiation and reused on
+    every subsequent call, even if different constructor arguments are passed.
     """
 
-    A Singleton cache that delegates to a specific cache implementation.
+    def __init__(
+        self, cache_type: type[CacheBase] = InMemoryCache, *args: Any, **kwargs: Any
+    ) -> None:
+        """Create the singleton facade.
 
-    This class follows the Singleton pattern to ensure that there is only one
-    instance of the cache in the application. It also uses the Factory pattern
-    to create the underlying cache implementation.
-    """
-
-    def __init__(self, cache_type: type[CacheBase], *args, **kwargs) -> None:
+        Args:
+            cache_type: Concrete cache class used on the first call.
+            *args: Positional arguments forwarded to ``cache_type``.
+            **kwargs: Keyword arguments forwarded to ``cache_type``.
         """
-        Constructs a new instance.
+        if not hasattr(self, "_cache"):
+            self._cache = CacheFactory.create_cache(cache_type, *args, **kwargs)
 
-        :param		cache_type:	 The cache type
-        :type		cache_type:	 Type[CacheBase]
-        :param		args:		 The arguments
-        :type		args:		 list
-        :param		kwargs:		 The keywords arguments
-        :type		kwargs:		 dictionary
+    @property
+    def cache(self) -> CacheBase:
+        """Return the wrapped cache instance."""
+        return self._cache
+
+    def get(self, key: str, default: Any = None) -> Any:
+        """Delegate to the wrapped cache.
+
+        Args:
+            key: Cache key.
+            default: Value returned on a miss.
+
+        Returns:
+            The cached value or ``default``.
         """
-        self.cache = CacheFactory.create_cache(cache_type, *args, **kwargs)
+        return self._cache.get(key, default)
 
-    def get(self, key: str) -> Any:
+    def set(self, key: str, value: Any, timestamp: float | None = None) -> None:
+        """Delegate to the wrapped cache.
+
+        Args:
+            key: Cache key.
+            value: Value to store.
+            timestamp: Optional creation timestamp.
         """
-        Gets the specified key.
+        self._cache.set(key, value, timestamp)
 
-        :param		key:  The key
-        :type		key:  str
+    def delete(self, key: str) -> bool:
+        """Delegate to the wrapped cache.
 
-        :returns:	Any value
-        :rtype:		Any
+        Args:
+            key: Cache key.
+
+        Returns:
+            ``True`` if the key existed.
         """
-        return self.cache.get(key)
-
-    def set(self, key: str, value: Any, timestamp: float) -> None:
-        """
-        Set new cache element.
-
-        :param		key:		The new value
-        :type		key:		str
-        :param		value:		The value
-        :type		value:		Any
-        :param		timestamp:	The timestamp
-        :type		timestamp:	float
-        """
-        self.cache.set(key, value, timestamp)
+        return self._cache.delete(key)
 
     def clear(self) -> None:
-        """Clear cache."""
-        self.cache.clear()
+        """Delegate to the wrapped cache."""
+
+
+def _default_key(func: Callable[..., Any], args: tuple[Any, ...], kwargs: dict[str, Any]) -> str:
+    """Build a deterministic cache key for a function call."""
+    parameters = sorted(kwargs.items())
+    return f"{func.__module__}.{func.__qualname__}:{args!r}:{parameters!r}"
 
 
 def cached(
-    cache: SingletonCache,
-    key_func: Callable[[Any, Any], str] = lambda *args, **kwargs: str(args)
-    + str(kwargs),
-) -> Callable:
-    """
-    A decorator that caches the results of a function or method.
+    cache: CacheBase,
+    key_func: Callable[..., str] | None = None,
+) -> Callable[[Callable[P, R]], Callable[P, R]]:
+    """Cache the results of a function or method.
 
-    This decorator uses the provided cache instance to store and retrieve the
-    results of the decorated function or method. The key_func argument allows
-    you to customize how the cache key is generated from the function/method
-    arguments.
+    Args:
+        cache: Cache instance used to store results.
+        key_func: Optional callable that receives the same arguments as the
+            decorated function and returns a cache key.  When omitted a key is
+            derived from the qualified name, positional arguments and sorted
+            keyword arguments.
 
-    Args: cache (SingletonCache): The cache instance to use for caching.
-    key_func (Callable[[Any, Any], str]): A function that generates the cache
-    key from the function/method arguments.
+    Returns:
+        A decorator that wraps ``Callable[P, R]`` into a memoised callable.
 
-    Returns: Callable: A new function or method that caches the results.
-
-    :param		cache:	   The cache
-    :type		cache:	   SingletonCache
-    :param		key_func:  The key function
-    :type		key_func:  (Callable[[Any, Any], str])
-    :param		kwargs:	   The keywords arguments
-    :type		kwargs:	   dictionary
-
-    :returns:	decorator
-    :rtype:		Callable
+    Examples:
+        >>> cache = InMemoryCache()  # doctest: +SKIP
+        >>> @cached(cache)  # doctest: +SKIP
+        ... def add(a: int, b: int) -> int:
+        ...     return a + b
     """
 
-    def decorator(func: Callable) -> Callable:
+    def decorator(func: Callable[P, R]) -> Callable[P, R]:
         @wraps(func)
-        def wrapper(*args: Any, **kwargs: Any) -> Any:
-            key = key_func(*args, **kwargs)
-            cached_value = cache.get(key)
-            if cached_value is not None:
-                return cached_value
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            key = (
+                key_func(*args, **kwargs)
+                if key_func is not None
+                else _default_key(func, args, kwargs)
+            )
+            hit = cache.get(key, MISSING)
+            if hit is not MISSING:
+                return cast("R", hit)
             result = func(*args, **kwargs)
-            cache.set(key, result, time.time())
+            cache.set(key, result)
             return result
 
         return wrapper

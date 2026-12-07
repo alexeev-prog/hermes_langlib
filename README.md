@@ -1,254 +1,223 @@
-# Hermes-LangLib
-<a id="readme-top"></a> 
+# hermes_langlib
 
-<div align="center">  
-  <p align="center">
-    Fast, optimized and high-performance, high-load oriented library for i18n and l10n
-    <br />
-    <a href="./docs/"><strong>Explore the docs »</strong></a>
-    <br />
-    <br />
-    <a href="#getting-started">Getting Started</a>
-    ·
-    <a href="#usage-examples">Basic Usage</a>
-    ·
-    <a href="#-key-features">Key Features</a>
-    ·
-    <a href="#-specifications">Specification</a>
-    ·
-    <a href="https://github.com/alexeev-prog/hermes_langlib/blob/main/LICENSE">License</a>
-  </p>
-</div>
-<br>
-<p align="center">
-    <img src="https://img.shields.io/github/languages/top/alexeev-prog/hermes_langlib?style=for-the-badge">
-    <img src="https://img.shields.io/github/languages/count/alexeev-prog/hermes_langlib?style=for-the-badge">
-    <img src="https://img.shields.io/github/license/alexeev-prog/hermes_langlib?style=for-the-badge">
-    <img src="https://img.shields.io/github/stars/alexeev-prog/hermes_langlib?style=for-the-badge">
-    <img src="https://img.shields.io/github/issues/alexeev-prog/hermes_langlib?style=for-the-badge">
-    <img src="https://img.shields.io/github/last-commit/alexeev-prog/hermes_langlib?style=for-the-badge">
-    <img src="https://img.shields.io/pypi/l/babel_langlib?style=for-the-badge">
-    <img src="https://img.shields.io/pypi/wheel/babel_langlib?style=for-the-badge">
-    <img src="https://img.shields.io/badge/coverage-85%25-85%25?style=for-the-badge" alt="">
-</p>
+**Fast, lightweight and high-load oriented i18n / l10n toolkit for Python.**
 
-Hermes LangLib - a fast and productive python library for translating, localizing and internationalizing your applications. The library is aimed at high speed and stability; it can be used in highly loaded projects.
+[![CI](https://github.com/alexeev-prog/hermes_langlib/actions/workflows/ci.yml/badge.svg)](https://github.com/alexeev-prog/hermes_langlib/actions/workflows/ci.yml)
+[![Docs](https://github.com/alexeev-prog/hermes_langlib/actions/workflows/docs.yml/badge.svg)](https://alexeev-prog.github.io/hermes_langlib/)
+[![PyPI](https://img.shields.io/pypi/v/hermes_langlib?style=flat-square)](https://pypi.org/project/hermes_langlib/)
+[![Python](https://img.shields.io/pypi/pyversions/hermes_langlib?style=flat-square)](https://pypi.org/project/hermes_langlib/)
+[![License](https://img.shields.io/github/license/alexeev-prog/hermes_langlib?style=flat-square)](LICENSE)
+[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen?style=flat-square)](#quality)
+[![mypy](https://img.shields.io/badge/mypy-strict-blue?style=flat-square)](#quality)
 
-## Check Other My Projects
+Hermes LangLib loads translations from JSON, TOML, YAML, INI or XML, renders
+them with CLDR-aware plural rules and strict interpolation, and adds
+locale-aware formatting, language negotiation and an optional translation
+backend. It has no import-time side effects, no network calls on import, and a
+small dependency footprint.
 
- + [SQLSymphony](https://github.com/alexeev-prog/SQLSymphony) - simple and fast ORM in sqlite (and you can add other DBMS)
- + [Burn-Build](https://github.com/alexeev-prog/burn-build) - simple and fast build system written in python for C/C++ and other projects. With multiprocessing, project creation and caches!
- + [OptiArch](https://github.com/alexeev-prog/optiarch) - shell script for fast optimization of Arch Linux
- + [libnumerixpp](https://github.com/alexeev-prog/libnumerixpp) - a Powerful C++ Library for High-Performance Numerical Computing
- + [pycolor-palette](https://github.com/alexeev-prog/pycolor-palette) - display beautiful log messages, logging, debugging.
- + [shegang](https://github.com/alexeev-prog/shegang) - powerful command interpreter (shell) for linux written in C
- + [pyEchoNext](https://github.com/alexeev-prog/pyEchoNext) - EchoNext is a lightweight, fast and scalable web framework for Python.
+## Features
 
- <p align="right">(<a href="#readme-top">back to top</a>)</p>
+- **Any storage you like** — JSON, TOML, YAML, INI and XML; structured bundles
+  with a language index or flat one-language files.
+- **CLDR-inspired plurals** for 29 languages (`zero`, `one`, `two`, `few`,
+  `many`, `other`), with legacy regex forms from 0.3 still supported.
+- **Strict messages** — named placeholders, dotted paths into nested mappings,
+  sentence templates, and actionable errors instead of silent `KeyError`.
+- **Language negotiation** — BCP-47 normalization, `Accept-Language` parsing,
+  region → language → fallback → default chains.
+- **Localization helpers** — numbers, percents, dates and times without Babel.
+- **Optional translation** — lazy `deep-translator` providers or any custom
+  callable; the package works without the extra installed.
+- **Caching** — thread-safe LRU + TTL cache with correct `None` handling,
+  statistics, and automatic invalidation on catalog changes.
+- **Validation + CLI** — `validate`, `stats`, `missing`, `locales`, `export`
+  with CI-friendly exit codes.
+- **Typed and tested** — `py.typed`, mypy `--strict`, 100% branch coverage,
+  Ruff, Sphinx docs and GitHub Actions.
 
-## 📚 Key Features
-
-- Intuitive API: Pythonic, object-oriented interface for interacting with routes and views.
-- Comprehensive Documentation: Detailed usage examples and API reference to help you get started.
-- Modular Design: Clean, maintainable codebase that follows best software engineering practices.
-- Extensive Test Coverage: Robust test suite to ensure the library's reliability and stability.
-- Various types of localization storage: you can store localization in JSON, TOML, YAML and INI formats or in RAM.
-- Automatic translation: you can enable automatic translation of your localization if the required word is not found.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-## 🚀 Getting Started
-
-HermesLangLib is available on [PyPI](https://pypi.org/project/hermes_langlib). Simply install the package into your project environment with PIP:
+## Installation
 
 ```bash
-pip install hermes_langlib
+uv add hermes_langlib
+# or
+python -m pip install hermes_langlib
 ```
 
-Once installed, you can start using the library in your Python projects.
+Automatic translation is opt-in:
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-## 💻 Usage Examples
-
-### Main Example
-Directory tree:
-
+```bash
+uv add "hermes_langlib[translators]"
 ```
-├── example.toml
-└── locales
+
+Requires **Python 3.10+**.
+
+## Quick start
+
+```text
+project/
+├── hermes.toml
+└── locales/
     └── default.json
 ```
 
-Example config-file `example.toml`:
+`hermes.toml`:
 
 ```toml
-locale_directory="locales"
-default_locale_file="default.json"
-default_language="RU_RU"
-translator="google"
+locale_directory = "locales"
+default_locale_file = "default.json"
+default_language = "ru-RU"
+fallback_language = "en"
 ```
 
-Example locale file `locales/default.json`:
+`locales/default.json`:
 
-```
+```json
 {
   "locales": {
-    "RU": ["RU_RU"],
-    "EN": ["EN_EN", "EN_US"]
+    "ru": ["ru-RU"],
+    "en": ["en-US"]
   },
-  "RU": {
-    "RU_RU": {
+  "ru": {
+    "ru-RU": {
       "title": "Библиотека для интернационализации",
-      "description": "Библиотека, которая позволит переводить ваши приложения",
-      "mails_message": {
+      "greeting": "Привет, {name}!",
+      "mails": {
         "plural": "count",
-        "^0$": "У вас нет ни одного письма",
-        "11": "У вас есть {count} писем",
-        "1$|1$": "У вас есть {count} письмо",
-        "^(2|3|4)$|(2|3|4)$": "У вас есть {count} письма",
-        "other": "У вас есть {count} писем"
+        "zero": "У вас нет писем",
+        "one": "У вас {count} письмо",
+        "few": "У вас {count} письма",
+        "many": "У вас {count} писем",
+        "other": "У вас {count} письма"
       }
     }
   },
-  "EN": {
-    "EN_EN": {
-      "title": "Library for internationalization",
-      "description": "A library that will allow you to translate your applications",
-      "mails_message": {
+  "en": {
+    "en-US": {
+      "title": "Internationalization library",
+      "greeting": "Hello, {name}!",
+      "mails": {
         "plural": "count",
-        "^0$": "You do not have any mail.",
-        "^1$": "You have a new mail.",
-        "other": "You have {count} new mails."
-      }
-    },
-    "EN_US": {
-      "title": "Library for internationalization",
-      "description": "A library that will allow you to translate your applications",
-      "mails_message": {
-        "plural": "count",
-        "^0$": "You do not have any mail.",
-        "^1$": "You have a new mail.",
-        "other": "You have {count} new mails."
+        "one": "You have {count} mail",
+        "other": "You have {count} mails"
       }
     }
   }
 }
 ```
 
-Example usage:
-
 ```python
-from hermes_langlib.locales import LocaleManager
-from hermes_langlib.storage import load_config
+from hermes_langlib import LocaleManager, load_config
 
-config = load_config('example.toml')
+config = load_config("hermes.toml")
+i18n = LocaleManager(config)
 
-locale_manager = LocaleManager(config)
-print(locale_manager.get('title - {version}', 'default', 'RU_RU', version="0.1.0"))
-print(locale_manager.get('title - {version}', 'default', 'RU', version="0.1.0"))
-print(locale_manager.get('mails_message.', 'default', 'RU_RU', count=0))
-print(locale_manager.get('mails_message', 'default', 'RU_RU', count=1))
-print(locale_manager.get('mails_message', 'default', 'RU_RU', count=11))
-print(locale_manager.get('mails_message', 'default', 'RU_RU', count=2))
-print(locale_manager.get('mails_message', 'default', 'RU_RU', count=22))
-print(locale_manager.get('mails_message', 'default', 'RU_RU', count=46))
-print(locale_manager.get('mails_message', 'default', 'RU_RU', count=100000001))
-print(locale_manager.translate("You have only three mails", "en", 'ru'))
-print(locale_manager.translate("У вас всего три письма", "ru", 'en'))
+i18n.get("title")                  # Библиотека для интернационализации
+i18n.get("greeting", name="Мир")   # Привет, Мир!
+i18n.get("mails", count=0)         # У вас нет писем
+i18n.get("mails", count=2)         # У вас 2 письма
+i18n.get("mails", count=5)         # У вас 5 писем
+
+i18n.set_language("en")
+i18n.get("greeting", name="Ada")   # Hello, Ada!
 ```
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+Relative `locale_directory` paths are resolved against the configuration file
+directory, so the example works from any working directory.
 
-## 🔧 Specifications
-The core of your project is the configuration. It can be loaded via a file (TOML, JSON, YAML, INI are supported) or created directly in code.
-
-Loaded via a file:
+## Localization helpers
 
 ```python
-from hermes_langlib.storage import load_config
+from datetime import date, datetime
+from hermes_langlib import format_date, format_datetime, format_number, format_percent
 
-config = load_config('example.toml')
+format_number(1234.5, "de")                 # 1.234,5
+format_number(1234.5, "en", decimals=2)     # 1,234.50
+format_percent(0.125, "ru", decimals=1)     # 12,5 %
+format_date(date(2026, 12, 7), "ru", style="long")       # 7 декабря 2026
+format_datetime(datetime(2026, 12, 7, 14, 5), "en")      # 12/07/2026, 02:05 PM
 ```
 
-Or created in code:
+For full CLDR coverage (currencies, timezones, etc.) combine the library with
+Babel.
+
+## Language negotiation
 
 ```python
-from hermes_langlib.storage.base import Config
-from hermes_langlib.translators.providers import TranslatorProviders
+from hermes_langlib import negotiate_language
 
-config = Config(
-  config_file = None,
-  locale_directory = "locales",
-  default_locale_file = "default.json",
-  default_language = "RU_RU",
-  translator = TranslatorProviders.google
-)
+available = ["ru-RU", "en-US"]
+negotiate_language(available, "en-GB,en;q=0.9")   # 'en-US'
+negotiate_language(available, ["de", "ru"])        # 'ru-RU'
 ```
 
-TranslatorProviders is an enum class with translator providers. To do this, used [deep-translator](https://pypi.org/project/deep-translator):
+## Translation (optional)
 
 ```python
-class TranslatorProvider:
-  def __init__(self, translator):
-    self.translator = translator
-
-  def __call__(self, source: str, target: str, phrase: str):
-    translator = self.translator(source=source, target=target)
-
-    return translator.translate(phrase)
-    
-
-class TranslatorProviders(Enum):
-  google = TranslatorProvider(GoogleTranslator)
-  chatgpt = TranslatorProvider(ChatGptTranslator)
-  microsoft = TranslatorProvider(MicrosoftTranslator)
-  pons = TranslatorProvider(PonsTranslator)
-  linguee = TranslatorProvider(LingueeTranslator)
-  mymemory = TranslatorProvider(MyMemoryTranslator)
-  yandex = TranslatorProvider(YandexTranslator)
-  papago = TranslatorProvider(PapagoTranslator)
-  deepl = TranslatorProvider(DeeplTranslator)
-  qcri = TranslatorProvider(QcriTranslator)
+i18n.translate("You have three new mails", "en", "ru")
 ```
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+Set `translator = "google"` in the config, or pass any
+`(source, target, phrase) -> str` callable. Without a configured backend
+`translate()` raises `TranslatorUnavailableError`; nothing is fetched
+implicitly.
 
-## 💬 Support
-If you encounter any issues or have questions about hermes_langlib, please:
+## Command line
 
-- Check the [documentation](https://alexeev-prog.github.io/hermes_langlib) for answers
-- Open an [issue on GitHub](https://github.com/alexeev-prog/hermes_langlib/issues/new)
-- Reach out to the project maintainers via the [mailing list](mailto:alexeev.dev@mail.ru)
+```bash
+hermes-langlib validate hermes.toml --strict
+hermes-langlib stats hermes.toml
+hermes-langlib missing hermes.toml
+hermes-langlib locales hermes.toml
+hermes-langlib export hermes.toml --output build/catalog.yaml
+```
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+`validate` exits with `1` on errors (or warnings in `--strict` mode) and `2`
+on configuration/usage errors, which makes it suitable for CI.
 
-## 🤝 Contributing
-We welcome contributions from the community! If you'd like to help improve hermes_langlib, please check out the [contributing guidelines](https://github.com/alexeev-prog/hermes_langlib/blob/main/CONTRIBUTING.md) to get started.
+## Configuration in `pyproject.toml`
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+```toml
+[tool.hermes-langlib]
+locale_directory = "locales"
+default_locale_file = "default.json"
+default_language = "en-US"
+```
+
+```bash
+hermes-langlib validate pyproject.toml --section tool.hermes-langlib
+```
+
+## Quality
+
+| Check | Command |
+| --- | --- |
+| Lint / format | `uv run ruff check .` · `uv run ruff format --check .` |
+| Types | `uv run mypy hermes_langlib tests` |
+| Tests + coverage | `uv run pytest` (100% branch coverage enforced) |
+| Docs | `uv run sphinx-build -W -b html docs docs/_build/html` |
+| Build | `uv build` |
+
+All checks run in GitHub Actions on Python 3.10–3.13.
+
+## Documentation
+
+- Full guide: <https://alexeev-prog.github.io/hermes_langlib/>
+- Migration from 0.3: <https://github.com/alexeev-prog/hermes_langlib/blob/main/docs/migration.rst>
+- Changelog: <https://github.com/alexeev-prog/hermes_langlib/blob/main/CHANGELOG.md>
+- Examples: <https://github.com/alexeev-prog/hermes_langlib/tree/main/examples>
+
+## Development
+
+```bash
+git clone https://github.com/alexeev-prog/hermes_langlib
+cd hermes_langlib
+uv sync --group dev --group docs
+make check
+```
+
+See [`docs/contributing.rst`](https://github.com/alexeev-prog/hermes_langlib/blob/main/docs/contributing.rst) for conventions.
 
 ## License
-Distributed under the GNU LGPL 2.1 License. See [LICENSE](https://github.com/alexeev-prog/hermes_langlib/blob/main/LICENSE) for more information.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
----
-
-HermesLangLib is a lightweight, fast and scalable web framework for Python
-Copyright (C) 2024  Alexeev Bronislav (C) 2024
-
-This library is free software; you can redistribute it and/or
-modify it under the terms of the GNU Lesser General Public
-License as published by the Free Software Foundation; either
-version 2.1 of the License, or (at your option) any later version.
-
-This library is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-Lesser General Public License for more details.
-
-You should have received a copy of the GNU Lesser General Public
-License along with this library; if not, write to the Free Software
-Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301
-USA
+GNU LGPL 2.1 or later. See [`LICENSE`](https://github.com/alexeev-prog/hermes_langlib/blob/main/LICENSE).
