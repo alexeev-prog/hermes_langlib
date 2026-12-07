@@ -1,4 +1,4 @@
-# hermes_langlib
+# hermes langlib
 
 **Fast, lightweight and high-load oriented i18n / l10n toolkit for Python.**
 
